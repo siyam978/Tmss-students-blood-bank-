@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TMSS Student Blood Bank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] },
+                    colors: {
+                        rose: { 50: '#fff1f2', 100: '#ffe4e6', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c' }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                        'glow': '0 0 20px rgba(225, 29, 72, 0.35)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- GLOBAL RESET & TYPOGRAPHY --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        html, body { 
+            height: 100%; width: 100%; overflow: hidden; position: fixed; 
+            background-color: #f8fafc; 
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* --- SCROLLBAR CUSTOMIZATION --- */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .scroll-view { 
+            height: 100%; width: 100%; overflow-y: auto; overflow-x: hidden; 
+            padding-bottom: 110px; padding-top: 10px; 
+            scroll-behavior: smooth;
+        }
+        .scroll-view::-webkit-scrollbar { width: 4px; }
+        .scroll-view::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+        .scroll-view::-webkit-scrollbar-track { background: transparent; }
+
+        /* --- ANIMATIONS --- */
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .pulse-slow { animation: pulseSlow 3s infinite; }
+        @keyframes pulseSlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+
+        /* --- COMPONENT STYLES --- */
+        .splash-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle at center, #e11d48 0%, #be123c 100%);
+            display: flex; justify-content: center; align-items: center; flex-direction: column; 
+            z-index: 9999; transition: opacity 0.5s ease;
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.04);
+            border-top: 1px solid rgba(255,255,255,0.8);
+        }
+
+        /* Modern Input Fields */
+        .input-modern {
+            width: 100%;
+            padding: 1rem;
+            background-color: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .input-modern:focus {
+            border-color: #e11d48;
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.1);
+            transform: translateY(-1px);
+        }
+
+        /* Card Hover Effects */
+        .card-hover { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:active { transform: scale(0.96); }
+        
+        /* Chat Bubbles */
+        .chat-header-bg { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        .msg-sent { 
+            background: linear-gradient(135deg, #4f46e5, #7c3aed); 
+            color: white; 
+            border-radius: 18px 18px 2px 18px; 
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.2);
+            margin-left: auto; max-width: 75%; word-wrap: break-word; 
+        }
+        .msg-received { 
+            background: #ffffff; 
+            border: 1px solid #f1f5f9; 
+            color: #1e293b; 
+            border-radius: 18px 18px 18px 2px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            margin-right: auto; max-width: 75%; word-wrap: break-word; 
+        }
+
+        /* Circular Chart */
+        .circle-chart { transform: rotate(-90deg); transform-origin: center; }
+        .circle-progress { 
+            stroke-linecap: round; 
+            transition: stroke-dashoffset 1.5s ease-in-out;
+            filter: drop-shadow(0 0 3px rgba(225, 29, 72, 0.5));
+        }
+
+        /* FAB Button Pulse */
+        .fab-btn {
+            box-shadow: 0 8px 25px rgba(225, 29, 72, 0.5);
+            animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+        }
+
+        /* Custom Checkbox */
+        .custom-checkbox {
+            appearance: none; background-color: #fff; margin: 0; font: inherit; color: currentColor;
+            width: 1.6em; height: 1.6em; border: 2px solid #cbd5e1; border-radius: 0.5em;
+            display: grid; place-content: center; transition: all 0.2s ease-in-out; cursor: pointer;
+        }
+        .custom-checkbox::before {
+            content: ""; width: 0.8em; height: 0.8em; transform: scale(0); transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em white; transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .custom-checkbox:checked { background-color: #1e293b; border-color: #1e293b; }
+        .custom-checkbox:checked::before { transform: scale(1); }
+        input:disabled { background-color: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <!-- APP CONTAINER -->
+    <div class="w-full h-full flex flex-col bg-slate-50 relative overflow-hidden max-w-md mx-auto shadow-2xl md:max-w-full md:shadow-none">
+
+        <!-- SPLASH SCREEN -->
+        <div id="splash" class="splash-screen">
+            <!-- TMSS LOGO FIXED -->
+            <div class="w-36 h-36 mb-8 animate-bounce shadow-2xl rounded-3xl overflow-hidden bg-white p-1">
+                <div class="w-full h-full rounded-2xl overflow-hidden">
+                    <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <rect width="500" height="500" fill="#dc2626"/>
+                        <g transform="translate(250, 150) scale(0.85)">
+                            <path d="M0 -100 L87 -50 L87 50 L0 100 L-87 50 L-87 -50 Z" fill="none" stroke="white" stroke-width="12"/>
+                            <path d="M-20 50 Q-40 20 -30 -20 Q-20 -50 10 -50 Q30 -40 25 -10" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M25 -10 Q35 10 20 40 L-20 40" fill="none" stroke="white" stroke-width="8"/>
+                            <path d="M-40 0 L-60 -20 M-40 10 L-60 30 M-40 20 L-60 10" stroke="white" stroke-width="6"/>
+                        </g>
+                        <g transform="translate(160, 310) scale(0.85)">
+                            <path d="M0 -100 L87 -50 L87 50 L0 100 L-87 50 L-87 -50 Z" fill="none" stroke="white" stroke-width="12"/>
+                            <path d="M-50 20 L50 20" stroke="white" stroke-width="10" stroke-linecap="round"/>
+                            <path d="M0 -40 L0 20" stroke="white" stroke-width="8"/>
+                            <rect x="-10" y="-55" width="20" height="15" stroke="white" stroke-width="4" fill="none"/>
+                            <circle cx="0" cy="30" r="3" fill="white"/>
+                        </g>
+                        <g transform="translate(340, 310) scale(0.85)">
+                            <path d="M0 -100 L87 -50 L87 50 L0 100 L-87 50 L-87 -50 Z" fill="none" stroke="white" stroke-width="12"/>
+                            <path d="M-25 -30 L25 -30 L25 20 Q25 45 0 45 Q-25 45 -25 20 Z" fill="none" stroke="white" stroke-width="8"/>
+                            <path d="M0 -30 L0 -50" stroke="white" stroke-width="8"/>
+                            <path d="M-10 -10 L10 -10 M0 -20 L0 0" stroke="white" stroke-width="6"/>
+                        </g>
+                        <text x="50%" y="85%" fill="white" font-family="Arial, sans-serif" font-weight="900" font-size="70" text-anchor="middle" letter-spacing="4">TMSS</text>
+                        <text x="50%" y="93%" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">STUDENT BLOOD BANK</text>
+                    </svg>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <p id="splash-status" class="text-white text-sm font-semibold tracking-wide">Securely Connecting...</p>
+                <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+            </div>
+        </div>
+
+        <!-- AUTH PAGE -->
+        <div id="auth-page" class="hidden absolute inset-0 z-50 bg-white overflow-y-auto w-full h-full fade-in">
+            <div class="min-h-full flex items-center justify-center p-8 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                <div class="w-full max-w-sm">
+                    <div class="text-center mb-10">
+                        <div class="w-28 h-28 mx-auto mb-6 bg-white shadow-glow rounded-[2rem] p-1 overflow-hidden">
+                             <svg viewBox="0 0 500 500" class="w-full h-full rounded-[1.8rem]">
+                                <rect width="500" height="500" fill="#dc2626"/>
+                                <text x="50%" y="55%" fill="white" font-family="sans-serif" font-weight="900" font-size="200" text-anchor="middle">TMSS</text>
+                            </svg>
+                        </div>
+                        <h2 class="text-3xl font-black text-slate-800 tracking-tight">Welcome Back</h2>
+                        <p class="text-slate-400 text-sm mt-1">Student Blood Bank Portal</p>
+                    </div>
+                    <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-8 border border-slate-200">
+                        <button onclick="showAuthForm('login')" id="tab-login" class="flex-1 py-3 rounded-xl text-sm font-bold bg-white shadow-sm text-rose-600 transition-all duration-300">Login</button>
+                        <button onclick="showAuthForm('register')" id="tab-register" class="flex-1 py-3 rounded-xl text-sm font-bold text-slate-400 hover:text-slate-600 transition-all duration-300">Register</button>
+                    </div>
+                    
+                    <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleLogin();">
+                        <input type="email" id="login-email" placeholder="Email Address" class="input-modern" required>
+                        <input type="password" id="login-pass" placeholder="Password" class="input-modern" required>
+                        <button type="submit" id="btn-login" class="w-full bg-gradient-to-r from-rose-600 to-rose-700 text-white py-4 rounded-xl font-bold shadow-lg shadow-rose-200 active:scale-95 transition transform mt-2">LOGIN</button>
+                        <p class="text-center text-xs text-slate-400 mt-4">Forgot Password? Contact Admin</p>
+                    </form>
+
+                    <form id="register-form" class="space-y-3 hidden" onsubmit="event.preventDefault(); handleRegister();">
+                        <input type="text" id="reg-name" placeholder="Full Name" class="input-modern" required>
+                        <input type="text" id="reg-institute" placeholder="Institute" class="input-modern" required>
+                        <input type="email" id="reg-email" placeholder="Email" class="input-modern" required>
+                        <input type="tel" id="reg-phone" placeholder="Phone (For Emergency)" class="input-modern" required>
+                        <input type="password" id="reg-pass" placeholder="Password" class="input-modern" required>
+                        <div class="flex gap-3">
+                            <select id="reg-blood" class="input-modern w-1/2 font-bold text-slate-700" required>
+                                <option value="">Group</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+                            </select>
+                            <select id="reg-role" class="input-modern w-1/2 text-slate-700"><option value="donor">Donor</option><option value="receiver">Receiver</option></select>
+                        </div>
+                        <select id="reg-district" class="district-select input-modern text-slate-700" required><option value="">Select District</option></select>
+                        <button type="submit" id="btn-reg" class="w-full bg-slate-800 text-white py-4 rounded-xl font-bold shadow-xl mt-4 active:scale-95 transition">CREATE ACCOUNT</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN APP -->
+        <div id="main-app" class="hidden flex-col h-full w-full bg-[#f8fafc] overflow-hidden fade-in">
+            <!-- Header (Glassmorphism) -->
+            <div class="glass px-6 h-[70px] flex justify-between items-center z-30 shrink-0 sticky top-0">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <div class="w-8 h-8 bg-rose-50 rounded-full flex items-center justify-center border border-rose-100">
+                        <i class="fa-solid fa-droplet text-rose-600"></i>
+                    </div>
+                    <h1 class="font-bold text-lg text-slate-800 tracking-tight truncate">TMSS <span class="text-rose-600">Blood Bank</span></h1>
+                </div>
+                <div class="flex items-center gap-4 flex-shrink-0">
+                    <div onclick="navTo('page-notifications')" class="relative cursor-pointer w-10 h-10 rounded-full bg-white flex items-center justify-center border border-slate-100 shadow-sm active:scale-90 transition">
+                        <i class="fa-solid fa-bell text-slate-600"></i>
+                        <span class="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                    </div>
+                    <div onclick="navTo('page-profile')" class="cursor-pointer border-2 border-white shadow-sm rounded-full">
+                        <img id="header-avatar" src="" class="w-9 h-9 rounded-full object-cover bg-slate-200 hidden">
+                        <div id="header-avatar-default" class="w-9 h-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center text-xs font-bold text-white">U</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div id="content-area" class="flex-1 relative w-full overflow-hidden">
+                
+                <!-- HOME DASHBOARD -->
+                <div id="page-home" class="scroll-view px-5 pt-4">
+                    <!-- Hero Banner -->
+                    <div class="bg-gradient-to-br from-rose-600 to-rose-800 rounded-[2rem] p-6 text-white shadow-lg shadow-rose-200/50 mb-6 relative overflow-hidden group">
+                        <!-- Decorative circles -->
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10 blur-2xl"></div>
+                        <div class="absolute bottom-0 left-0 w-24 h-24 bg-rose-400/20 rounded-full -ml-8 -mb-8 blur-xl"></div>
+                        
+                        <div class="relative z-10">
+                            <h2 class="text-2xl font-black mb-1">Save a Life</h2>
+                            <p class="text-rose-100 text-sm font-medium mb-6 opacity-90">Your donation can be a hero's story.</p>
+                            <div class="flex gap-3">
+                                <button onclick="openRequestModal()" class="bg-white text-rose-600 px-6 py-3.5 rounded-xl text-sm font-bold shadow-md active:scale-95 transition flex-1 flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-plus-circle"></i> Request
+                                </button>
+                                <button onclick="navTo('page-search')" class="bg-rose-900/30 backdrop-blur-sm border border-white/20 text-white px-6 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition flex-1 flex items-center justify-center gap-2 hover:bg-rose-900/40">
+                                    <i class="fa-solid fa-search"></i> Find
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Links Grid -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div onclick="navTo('page-blood-feed')" class="card-hover bg-white p-5 rounded-[2rem] shadow-soft border border-slate-50 cursor-pointer relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-16 h-16 bg-blue-50 rounded-bl-[2.5rem] -mr-5 -mt-5 z-0 transition-transform group-hover:scale-110"></div>
+                            <div class="relative z-10">
+                                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-3 shadow-sm">
+                                    <i class="fa-solid fa-rss"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm">Blood Feed</h4>
+                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">Live Donors</p>
+                            </div>
+                        </div>
+                        <div onclick="navTo('page-my-requests')" class="card-hover bg-white p-5 rounded-[2rem] shadow-soft border border-slate-50 cursor-pointer relative overflow-hidden">
+                             <div class="absolute top-0 right-0 w-16 h-16 bg-orange-50 rounded-bl-[2.5rem] -mr-5 -mt-5 z-0"></div>
+                            <div class="relative z-10">
+                                <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center text-xl mb-3 shadow-sm">
+                                    <i class="fa-solid fa-list-check"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm">My Requests</h4>
+                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">Track Status</p>
+                            </div>
+                        </div>
+                        <div onclick="navTo('page-benefits')" class="card-hover bg-white p-5 rounded-[2rem] shadow-soft border border-slate-50 cursor-pointer relative overflow-hidden">
+                             <div class="absolute top-0 right-0 w-16 h-16 bg-emerald-50 rounded-bl-[2.5rem] -mr-5 -mt-5 z-0"></div>
+                            <div class="relative z-10">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-3 shadow-sm">
+                                    <i class="fa-solid fa-gift"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm">Benefits</h4>
+                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">Why Donate?</p>
+                            </div>
+                        </div>
+                        <div onclick="navTo('page-volunteers')" class="card-hover bg-white p-5 rounded-[2rem] shadow-soft border border-slate-50 cursor-pointer relative overflow-hidden">
+                             <div class="absolute top-0 right-0 w-16 h-16 bg-cyan-50 rounded-bl-[2.5rem] -mr-5 -mt-5 z-0"></div>
+                            <div class="relative z-10">
+                                <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-xl mb-3 shadow-sm">
+                                    <i class="fa-solid fa-hand-holding-heart"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm">Volunteers</h4>
+                                <p class="text-[11px] text-slate-400 font-medium mt-0.5">Our Heroes</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Horizontal Scroll Actions -->
+                    <div class="flex gap-4 mb-8 overflow-x-auto pb-4 no-scrollbar">
+                        <div onclick="navTo('page-ambulance')" class="card-hover min-w-[110px] bg-white p-4 rounded-2xl shadow-soft flex flex-col items-center justify-center gap-2 cursor-pointer border border-slate-100">
+                            <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center"><i class="fa-solid fa-truck-medical text-red-500"></i></div>
+                            <span class="text-[11px] font-bold text-slate-700">Ambulance</span>
+                        </div>
+                        <div onclick="openSupportModal()" class="card-hover min-w-[110px] bg-white p-4 rounded-2xl shadow-soft flex flex-col items-center justify-center gap-2 cursor-pointer border border-slate-100">
+                            <div class="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center"><i class="fa-brands fa-whatsapp text-green-500 text-lg"></i></div>
+                            <span class="text-[11px] font-bold text-slate-700">Support</span>
+                        </div>
+                         <div onclick="alert('Coming Soon')" class="card-hover min-w-[110px] bg-white p-4 rounded-2xl shadow-soft flex flex-col items-center justify-center gap-2 cursor-pointer border border-slate-100 grayscale opacity-70">
+                            <div class="w-10 h-10 rounded-full bg-purple-50 flex items-center justify-center"><i class="fa-solid fa-calendar-check text-purple-500"></i></div>
+                            <span class="text-[11px] font-bold text-slate-700">Events</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROFILE PAGE -->
+                <div id="page-profile" class="hidden h-full scroll-view bg-slate-50 absolute inset-0">
+                    <!-- Profile Header Card -->
+                    <div class="bg-white p-6 pb-8 rounded-b-[2.5rem] shadow-soft text-center relative mb-5 border-b border-slate-100">
+                        <button onclick="openEditProfileModal()" class="absolute top-4 right-6 text-slate-400 bg-slate-50 p-2.5 rounded-full shadow-sm border border-slate-200 hover:text-rose-500 transition"><i class="fa-solid fa-pen"></i></button>
+                        
+                        <div class="relative w-28 h-28 mx-auto mb-4 group">
+                            <img id="profile-pic-display" class="w-full h-full rounded-full object-cover border-[5px] border-slate-50 shadow-lg hidden">
+                            <div id="profile-default-avatar" class="w-full h-full bg-rose-50 rounded-full flex items-center justify-center text-4xl font-bold text-rose-500 border-[5px] border-slate-50 shadow-lg"><span id="profile-avatar">U</span></div>
+                            <button onclick="document.getElementById('profile-upload-input').click()" class="absolute bottom-1 right-1 bg-slate-800 text-white w-9 h-9 rounded-full flex items-center justify-center shadow-lg active:scale-90 transition border-2 border-white"><i class="fa-solid fa-camera text-xs"></i></button>
+                            <input type="file" id="profile-upload-input" accept="image/*" class="hidden" onchange="handleProfilePicUpload(this)">
+                        </div>
+                        
+                        <h2 class="text-2xl font-black text-slate-800 flex items-center justify-center gap-2"><span id="profile-name">User</span> <i id="profile-verified-icon" class="fa-solid fa-circle-check text-blue-500 hidden text-lg drop-shadow-sm" title="Verified Student"></i></h2>
+                        <div class="inline-block mt-2 mb-3">
+                            <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100" id="profile-institute">--</span>
+                        </div>
+                        <p id="profile-bio" class="text-xs text-slate-500 font-medium italic max-w-xs mx-auto">"Ready to serve humanity"</p>
+                        
+                        <!-- Profile Stats -->
+                        <div class="grid grid-cols-2 gap-3 mt-6">
+                            <div onclick="navTo('page-history')" class="bg-slate-50 p-3 rounded-2xl border border-slate-100 cursor-pointer active:scale-95 transition">
+                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">History</p>
+                                <p class="text-slate-800 font-bold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-clock-rotate-left text-rose-500"></i> View Log</p>
+                            </div>
+                             <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Blood Group</p>
+                                <p class="text-slate-800 font-bold text-sm" id="profile-blood-display">--</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-5 space-y-5 pb-8">
+                        <!-- Donation Eligibility Card -->
+                        <div class="bg-white p-6 rounded-[2rem] shadow-soft border border-slate-100 relative overflow-hidden text-center">
+                            <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center justify-center gap-2"><i class="fa-solid fa-heart-pulse text-rose-500"></i> Donation Eligibility</h3>
+                            
+                            <div id="eligibility-ready" class="hidden fade-in">
+                                <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-200">
+                                    <i class="fa-solid fa-check text-4xl text-emerald-600"></i>
+                                </div>
+                                <h4 class="text-emerald-700 font-bold text-lg">Eligible to Donate!</h4>
+                                <p class="text-xs text-slate-400 mt-1 font-medium">You can request or donate now.</p>
+                            </div>
+
+                            <div id="eligibility-waiting" class="hidden flex flex-col items-center justify-center fade-in">
+                                <div class="relative w-52 h-52 mb-2">
+                                    <svg class="w-full h-full circle-chart" viewBox="0 0 128 128">
+                                        <circle class="text-slate-100" cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="none"></circle>
+                                        <circle id="circle-progress-bar" class="circle-progress text-rose-500" cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="0"></circle>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <h4 id="days-left-count" class="text-5xl font-black text-rose-600 tracking-tighter drop-shadow-sm">0</h4>
+                                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">DAYS LEFT</p>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-full mt-2">
+                                    <p class="text-[10px] text-slate-500 font-bold">Next: <span id="circle-display-date" class="text-slate-800">--</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Verification Section -->
+                         <div class="bg-white p-5 rounded-[2rem] shadow-soft border border-slate-100">
+                            <h3 class="font-bold text-sm mb-3 flex items-center gap-2"><i class="fa-solid fa-id-card text-indigo-500"></i> Student Verification</h3>
+                             <div id="verify-status-unverified" class="hidden">
+                                <p class="text-xs text-slate-500 mb-3 leading-relaxed">Please upload your Student ID card to get the verified badge and build trust.</p>
+                                <input type="text" id="verify-id-num" placeholder="Enter Student ID / Roll" class="input-modern text-xs mb-3">
+                                <label for="verify-id-file" class="flex flex-col items-center justify-center w-full h-28 border-2 border-slate-300 border-dashed rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
+                                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                        <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400 mb-2"></i>
+                                        <p class="text-xs text-slate-500 font-bold">Tap to Upload Photo</p>
+                                    </div>
+                                    <input id="verify-id-file" type="file" class="hidden" accept="image/*" onchange="previewIdImage(this)" />
+                                </label>
+                                <img id="verify-preview-img" class="hidden w-full h-32 object-cover rounded-xl mt-3 border border-slate-200 shadow-sm">
+                                <button onclick="submitVerification()" class="w-full bg-slate-800 text-white py-3 rounded-xl text-xs font-bold shadow-lg mt-4 active:scale-95 transition">Submit Verification</button>
+                            </div>
+                            <div id="verify-status-pending" class="hidden fade-in"><div class="bg-amber-50 text-amber-700 p-4 rounded-xl border border-amber-200 w-full text-center"><i class="fa-regular fa-clock text-2xl mb-2 block"></i><h4 class="font-bold text-sm">Review Pending</h4><p class="text-[10px] mt-1 opacity-80">Admins are checking your ID.</p></div></div>
+                            <div id="verify-status-verified" class="hidden fade-in"><div class="bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-700 p-4 rounded-xl border border-blue-100 w-full text-center relative overflow-hidden"><i class="fa-solid fa-shield-check text-3xl mb-2 block text-indigo-500"></i><h4 class="font-bold text-sm">Verified Student</h4><p class="text-[10px] mt-1 opacity-80">Thank you for being a trusted member.</p></div></div>
+                         </div>
+                        
+                        <!-- Settings -->
+                        <div class="bg-white p-5 rounded-[2rem] shadow-soft border border-slate-100 space-y-5">
+                            <h3 class="font-bold text-sm text-slate-800 mb-2">Privacy & Settings</h3>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Private Profile</h3>
+                                    <p class="text-[10px] text-slate-400">Hide me from search results</p>
+                                </div>
+                                <input type="checkbox" id="toggle-privacy-checkbox" class="custom-checkbox" onchange="togglePrivateProfile()">
+                            </div>
+                            <div class="w-full h-px bg-slate-100"></div>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <span class="font-bold text-slate-800 text-sm block">Hide Phone Number</span>
+                                    <span class="text-[10px] text-slate-400">Others can only Chat</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="toggle-privacy-phone" class="sr-only peer" onchange="togglePhonePrivacy()">
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-slate-800 transition-colors"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button onclick="handleLogout()" class="w-full bg-white text-rose-500 p-4 rounded-2xl font-bold shadow-sm border border-rose-100 hover:bg-rose-50 transition mb-6">Sign Out</button>
+                    </div>
+                </div>
+
+                <!-- SEARCH PAGE -->
+                <div id="page-search" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="p-6 bg-white rounded-b-[2rem] shadow-soft z-10">
+                        <h2 class="font-bold text-xl text-slate-800 mb-4">Find Donors</h2>
+                        <div class="relative mb-3">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-text" placeholder="Search Institute, Area..." class="input-modern pl-10">
+                        </div>
+                        <div class="flex gap-3 mb-4">
+                            <select id="search-blood" class="input-modern w-1/3 font-bold text-rose-600"><option value="All">All</option><option>A+</option><option>B+</option><option>O+</option><option>AB+</option><option>A-</option><option>B-</option><option>O-</option><option>AB-</option></select>
+                            <select id="search-district" class="district-select input-modern w-2/3 text-slate-600"><option value="">District</option></select>
+                        </div>
+                        <button onclick="searchDonors()" class="w-full bg-rose-600 text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition">Search Donors</button>
+                    </div>
+                    <div id="donors-list" class="scroll-view p-5 space-y-3 pb-32">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+
+                <!-- BLOOD FEED PAGE -->
+                <div id="page-blood-feed" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="glass px-5 py-4 border-b h-[70px] flex items-center gap-3 z-20">
+                        <button onclick="navTo('page-home')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                        <h2 class="font-bold text-lg">Blood Feed</h2>
+                    </div>
+                    <div id="feed-donors-list" class="scroll-view p-4 space-y-3 pb-32"></div>
+                </div>
+
+                <!-- MY REQUESTS PAGE -->
+                <div id="page-my-requests" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="glass px-5 py-4 border-b h-[70px] flex items-center gap-3 z-20">
+                         <button onclick="navTo('page-home')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                        <h2 class="font-bold text-lg">My Requests</h2>
+                    </div>
+                    <div id="my-requests-list" class="scroll-view p-4 space-y-3 pb-32"></div>
+                </div>
+
+                <!-- AMBULANCE PAGE -->
+                <div id="page-ambulance" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="glass px-5 py-4 border-b h-[70px] flex items-center gap-3 z-20">
+                         <button onclick="navTo('page-home')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                        <h2 class="font-bold text-lg">Ambulance</h2>
+                    </div>
+                    <div id="ambulance-list" class="scroll-view p-4 space-y-3 pb-32"></div>
+                </div>
+
+                <!-- NOTIFICATIONS PAGE -->
+                <div id="page-notifications" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="glass px-5 py-4 border-b h-[70px] flex items-center gap-3 z-20">
+                         <button onclick="navTo('page-home')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                        <h2 class="font-bold text-lg">Notifications</h2>
+                    </div>
+                    <div id="notification-list" class="scroll-view p-4 space-y-2 pb-32"></div>
+                </div>
+
+                <!-- VOLUNTEERS PAGE -->
+                <div id="page-volunteers" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                     <div class="glass px-5 py-4 border-b h-[70px] flex items-center justify-between z-20">
+                        <div class="flex items-center gap-3">
+                             <button onclick="navTo('page-home')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                            <h2 class="font-bold text-lg">Volunteers</h2>
+                        </div>
+                        <button id="btn-volunteer-join" onclick="joinVolunteer()" class="text-xs bg-slate-800 text-white px-4 py-2 rounded-lg font-bold shadow-md active:scale-95 transition">Join Team</button>
+                    </div>
+                    <div id="volunteers-list" class="scroll-view p-4 space-y-3 pb-32"></div>
+                </div>
+
+                <!-- HISTORY PAGE -->
+                <div id="page-history" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="glass px-5 py-4 border-b h-[70px] flex items-center justify-between z-20">
+                        <div class="flex items-center gap-3">
+                             <button onclick="navTo('page-profile')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200"><i class="fa-solid fa-arrow-left text-slate-600"></i></button>
+                            <h2 class="font-bold text-lg">History</h2>
+                        </div>
+                        <button onclick="addHistory()" class="bg-rose-600 text-white text-xs px-4 py-2 rounded-full font-bold shadow-md active:scale-95 transition">Add Record</button>
+                    </div>
+                    <div id="history-list" class="scroll-view p-5 space-y-3 pb-32"></div>
+                </div>
+
+                <!-- BENEFITS PAGE -->
+                <div id="page-benefits" class="hidden h-full flex flex-col bg-slate-50 absolute inset-0">
+                    <div class="bg-yellow-400 px-6 py-8 rounded-b-[2.5rem] shadow-lg mb-4 relative overflow-hidden shrink-0">
+                         <!-- Decorative -->
+                        <div class="absolute -right-6 -top-6 w-32 h-32 bg-white/20 rounded-full blur-xl"></div>
+                        <div class="relative z-10 flex justify-between items-center">
+                            <div>
+                                <div class="bg-black/10 w-10 h-10 rounded-full flex items-center justify-center mb-2 backdrop-blur-sm">
+                                    <i class="fa-solid fa-medal text-slate-900 text-lg"></i>
+                                </div>
+                                <h2 class="font-black text-2xl text-slate-900">Rewards</h2>
+                                <p class="text-slate-800 text-xs font-medium opacity-80">Health benefits of donating</p>
+                            </div>
+                            <button onclick="navTo('page-home')" class="bg-white/30 backdrop-blur-md p-2 rounded-full w-10 h-10 flex items-center justify-center hover:bg-white/40 transition">
+                                <i class="fa-solid fa-xmark text-slate-900 text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="px-5 grid grid-cols-2 gap-4 scroll-view pt-0 pb-32">
+                        <div class="bg-white p-5 rounded-[1.5rem] shadow-soft border border-slate-50"><i class="fa-solid fa-heart-pulse text-rose-500 text-3xl mb-3 block"></i><h4 class="font-bold text-sm text-slate-800">Heart Health</h4><p class="text-[10px] text-slate-400 mt-1 font-medium">Reduces excess iron stores.</p></div>
+                        <div class="bg-white p-5 rounded-[1.5rem] shadow-soft border border-slate-50"><i class="fa-solid fa-fire text-orange-500 text-3xl mb-3 block"></i><h4 class="font-bold text-sm text-slate-800">Calorie Burn</h4><p class="text-[10px] text-slate-400 mt-1 font-medium">Burns ~650 calories/pint.</p></div>
+                        <div class="bg-white p-5 rounded-[1.5rem] shadow-soft border border-slate-50"><i class="fa-solid fa-dna text-emerald-500 text-3xl mb-3 block"></i><h4 class="font-bold text-sm text-slate-800">New Cells</h4><p class="text-[10px] text-slate-400 mt-1 font-medium">Stimulates new blood cells.</p></div>
+                        <div class="bg-white p-5 rounded-[1.5rem] shadow-soft border border-slate-50"><i class="fa-solid fa-face-smile text-yellow-500 text-3xl mb-3 block"></i><h4 class="font-bold text-sm text-slate-800">Mental Joy</h4><p class="text-[10px] text-slate-400 mt-1 font-medium">Joy of saving lives.</p></div>
+                    </div>
+                </div>
+
+                <!-- CHAT PAGE -->
+                <div id="page-chat" class="hidden absolute inset-0 z-50 bg-white flex flex-col h-full w-full">
+                    <div id="chat-list-view" class="h-full flex flex-col w-full bg-slate-50">
+                        <div class="px-5 py-4 bg-white border-b shadow-sm flex items-center justify-between h-[70px]">
+                            <div><h2 class="font-bold text-xl text-indigo-600">Messages</h2></div>
+                            <button onclick="navTo('page-home')" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition"><i class="fa-solid fa-xmark text-slate-500"></i></button>
+                        </div>
+                        <div id="chat-users-list" class="scroll-view p-2 space-y-1"></div>
+                    </div>
+                    <div id="chat-conversation-view" class="hidden absolute inset-0 z-[60] bg-[#f0f2f5] flex flex-col h-full w-full">
+                        <div class="chat-header-bg px-4 py-3 flex items-center gap-3 text-white h-[70px] shadow-md shrink-0">
+                            <button onclick="closeChat()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10"><i class="fa-solid fa-arrow-left"></i></button>
+                            <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold border border-white/30"><i class="fa-solid fa-user"></i></div>
+                            <h3 class="font-bold text-sm truncate" id="chat-header-name">User</h3>
+                        </div>
+                        <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 pb-4"></div>
+                        <div class="bg-white p-3 flex gap-2 border-t shrink-0 mb-safe">
+                            <input type="text" id="message-input" class="flex-1 bg-slate-100 rounded-full px-5 py-3 outline-none text-sm transition focus:bg-white focus:ring-2 focus:ring-indigo-500/20" placeholder="Type message..." onkeyup="if(event.key === 'Enter') sendMessage()">
+                            <button onclick="sendMessage()" class="w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center shadow-lg active:scale-95 transition hover:bg-indigo-700"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Nav (Floating Glass) -->
+            <div id="bottom-nav" class="absolute bottom-6 left-4 right-4 glass-nav flex justify-between items-center py-3 px-6 z-40 rounded-[2rem] h-[70px]">
+                <button onclick="navTo('page-home')" class="text-rose-600 flex flex-col items-center gap-1 active:scale-90 transition"><i class="fa-solid fa-house text-xl"></i></button>
+                <button onclick="navTo('page-search')" class="text-slate-400 hover:text-slate-600 flex flex-col items-center gap-1 mr-4 active:scale-90 transition"><i class="fa-solid fa-magnifying-glass text-xl"></i></button>
+                
+                <!-- FAB -->
+                <button onclick="openRequestModal()" class="absolute -top-6 left-1/2 transform -translate-x-1/2 w-14 h-14 bg-rose-600 rounded-full flex items-center justify-center text-white text-2xl fab-btn border-[4px] border-[#f8fafc] active:scale-90 transition">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+                
+                <button onclick="navTo('page-chat')" class="text-slate-400 hover:text-slate-600 flex flex-col items-center gap-1 ml-4 active:scale-90 transition"><i class="fa-solid fa-comment-dots text-xl"></i></button>
+                <button onclick="navTo('page-profile')" class="text-slate-400 hover:text-slate-600 flex flex-col items-center gap-1 active:scale-90 transition"><i class="fa-solid fa-user text-xl"></i></button>
+            </div>
+        </div>
+
+        <!-- REQUEST MODAL -->
+        <div id="request-modal" class="fixed inset-0 z-[110] hidden fade-in">
+            <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeRequestModal()"></div>
+            <div class="absolute bottom-0 w-full md:top-1/2 md:left-1/2 md:transform md:-translate-x-1/2 md:-translate-y-1/2 md:w-[95%] md:rounded-3xl bg-white rounded-t-[2.5rem] p-6 h-[85%] md:h-auto overflow-y-auto shadow-2xl">
+                <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-6 md:hidden"></div>
+                
+                <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
+                    <div class="flex-1 py-2.5 text-center bg-white rounded-lg shadow-sm font-bold text-sm text-rose-600">New Request</div>
+                    <div onclick="closeRequestModal(); navTo('page-my-requests')" class="flex-1 py-2.5 text-center text-sm font-bold text-slate-500 cursor-pointer hover:text-slate-700">My Requests</div>
+                </div>
+
+                <div class="bg-red-50 border border-red-100 p-4 rounded-2xl flex justify-between items-center mb-5 shadow-sm">
+                    <div>
+                        <h4 class="font-bold text-red-600 flex items-center gap-2 text-sm"><i class="fa-solid fa-triangle-exclamation"></i> Emergency?</h4>
+                        <p class="text-[10px] text-red-400 font-medium">High priority notification.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="req-emergency" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                    </label>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 ml-1 mb-1.5 block uppercase tracking-wider">Details</label>
+                        <input type="text" id="req-patient-name" placeholder="Patient Name" class="input-modern mb-3">
+                        <input type="text" id="req-problem" placeholder="Reason / Disease" class="input-modern">
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 ml-1 mb-1.5 block uppercase tracking-wider">Location & Contact</label>
+                        <input type="text" id="req-location" placeholder="Hospital & Location" class="input-modern mb-3">
+                        <input type="tel" id="req-phone" placeholder="Contact Number" class="input-modern">
+                    </div>
+
+                    <div class="flex gap-3">
+                        <select id="req-blood" class="input-modern w-1/2 font-bold text-slate-700"><option value="">Group</option><option>A+</option><option>B+</option><option>O+</option><option>AB+</option><option>A-</option><option>B-</option><option>O-</option><option>AB-</option></select>
+                        <input type="number" id="req-bags" placeholder="Bags" class="input-modern w-1/2">
+                    </div>
+                    <select id="req-district" class="district-select input-modern text-slate-600"><option value="">Select District</option></select>
+                    
+                    <button onclick="submitBloodRequest()" class="w-full bg-rose-600 text-white py-4 rounded-xl font-bold text-sm shadow-lg shadow-rose-200 mt-2 mb-2 active:scale-95 transition">POST REQUEST</button>
+                    <button onclick="closeRequestModal()" class="w-full py-3 text-slate-400 font-bold text-xs hover:text-slate-600">Cancel</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- EDIT PROFILE MODAL -->
+        <div id="edit-profile-modal" class="fixed inset-0 z-[120] hidden fade-in">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeEditModal()"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] bg-white rounded-[2rem] p-6 shadow-2xl">
+                <h3 class="font-bold mb-5 text-xl text-center">Edit Profile</h3>
+                
+                <label class="text-[10px] font-bold text-slate-500 ml-1 mb-1 block uppercase">Last Donation Date</label>
+                <input type="date" id="edit-last-donation" class="input-modern mb-1 text-sm font-bold text-slate-700">
+                <p id="date-lock-msg" class="text-red-500 text-[10px] hidden mb-4 font-bold bg-red-50 p-2 rounded-lg border border-red-100"><i class="fa-solid fa-lock mr-1"></i> Locked: 90 days gap required.</p>
+                
+                <input type="text" id="edit-name" placeholder="Name" class="input-modern mb-3 mt-3">
+                <input type="text" id="edit-institute" placeholder="Institute" class="input-modern mb-3">
+                <textarea id="edit-bio" placeholder="Write a short bio..." class="input-modern mb-3 h-24 resize-none"></textarea>
+                <select id="edit-district" class="district-select input-modern mb-6"></select>
+
+                <button onclick="saveProfileChanges()" class="w-full bg-slate-800 text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition">Save Changes</button>
+                <button onclick="closeEditModal()" class="w-full bg-transparent mt-2 py-3 rounded-xl font-bold text-slate-400 hover:text-slate-600">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- SUPPORT MODAL -->
+        <div id="support-modal" class="fixed inset-0 z-[150] hidden fade-in">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeSupportModal()"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[85%] bg-white rounded-[2rem] p-6 shadow-2xl">
+                <h3 class="font-bold mb-6 text-center text-xl text-slate-800">Support Center</h3>
+                <div class="space-y-3">
+                    <a href="https://wa.me/8801575132681" target="_blank" class="flex items-center gap-4 bg-green-50 p-4 rounded-2xl border border-green-100 active:scale-95 transition hover:bg-green-100">
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-green-600 shadow-sm"><i class="fa-brands fa-whatsapp text-xl"></i></div>
+                        <div><b class="text-slate-800 text-sm">Admin 01</b><br><small class="text-slate-500 font-mono">+880 1575-132681</small></div>
+                    </a>
+                    <a href="https://wa.me/8801981204165" target="_blank" class="flex items-center gap-4 bg-green-50 p-4 rounded-2xl border border-green-100 active:scale-95 transition hover:bg-green-100">
+                         <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-green-600 shadow-sm"><i class="fa-brands fa-whatsapp text-xl"></i></div>
+                        <div><b class="text-slate-800 text-sm">Admin 02</b><br><small class="text-slate-500 font-mono">+880 1981-204165</small></div>
+                    </a>
+                    <a href="https://wa.me/8801768130424" target="_blank" class="flex items-center gap-4 bg-green-50 p-4 rounded-2xl border border-green-100 active:scale-95 transition hover:bg-green-100">
+                         <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-green-600 shadow-sm"><i class="fa-brands fa-whatsapp text-xl"></i></div>
+                        <div><b class="text-slate-800 text-sm">Admin 03</b><br><small class="text-slate-500 font-mono">+880 1768-130424</small></div>
+                    </a>
+                </div>
+                <button onclick="closeSupportModal()" class="w-full mt-5 text-rose-500 font-bold py-3 rounded-xl hover:bg-rose-50 transition">Close</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyAUjV_tUlWb5S7A8HSoTcU3vjvbuPzjtvI", authDomain: "app-1-e0ede.firebaseapp.com", databaseURL: "https://app-1-e0ede-default-rtdb.firebaseio.com", projectId: "app-1-e0ede", storageBucket: "app-1-e0ede.firebasestorage.app", messagingSenderId: "679519684721", appId: "1:679519684721:web:56b78c83b7fc66c30c73d0" };
+        let auth, db, currentUserData, activeChatUser, idImageBase64, unsubscribeChat = null;
+
+        function initApp() {
+            try {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+                auth.onAuthStateChanged(user => {
+                    document.getElementById('splash').style.display = 'none';
+                    if(user) {
+                        document.getElementById('auth-page').classList.add('hidden');
+                        document.getElementById('main-app').classList.remove('hidden');
+                        document.getElementById('main-app').classList.add('flex');
+                        db.collection("users").doc(user.uid).onSnapshot(doc => {
+                            if(doc.exists) {
+                                currentUserData = doc.data();
+                                updateProfileUI();
+                                checkDonationEligibility();
+                            } else {
+                                currentUserData = { name: "New User", role: "donor" };
+                                updateProfileUI();
+                            }
+                        });
+                    } else {
+                        document.getElementById('main-app').classList.add('hidden');
+                        document.getElementById('main-app').classList.remove('flex');
+                        document.getElementById('auth-page').classList.remove('hidden');
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        window.addEventListener('load', initApp);
+
+        // DISTRICT LIST
+        const dists = ["Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura","Brahmanbaria","Chandpur","Chapainawabganj","Chattogram","Chuadanga","Cox's Bazar","Cumilla","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha","Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokathi","Jhenaidah","Joypurhat","Khagrachari","Khulna","Kishoreganj","Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura","Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh","Naogaon","Narail","Narayanganj","Narsingdi","Natore","Netrokona","Nilphamari","Noakhali","Pabna","Panchagarh","Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur","Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet","Tangail","Thakurgaon"];
+        let dHtml = '<option value="">Select District</option>';
+        dists.sort().forEach(d => dHtml += `<option value="${d}">${d}</option>`);
+        document.querySelectorAll('.district-select').forEach(s => s.innerHTML = dHtml);
+
+        window.navTo = (id) => {
+            ['page-home','page-search','page-blood-feed','page-my-requests','page-ambulance','page-profile','page-notifications','page-chat','page-volunteers','page-benefits','page-history'].forEach(p => document.getElementById(p).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            if(id==='page-blood-feed') loadFeed();
+            if(id==='page-my-requests') loadMyRequests();
+            if(id==='page-history') loadHistory();
+            if(id==='page-ambulance') loadAmbulance();
+            if(id==='page-volunteers') loadVolunteers();
+            if(id==='page-chat') loadChatUsers();
+            if(id==='page-notifications') loadNotifications();
+        }
+
+        window.showAuthForm = (t) => { document.getElementById('login-form').classList.toggle('hidden', t!=='login'); document.getElementById('register-form').classList.toggle('hidden', t!=='register'); document.getElementById('tab-login').classList.toggle('text-rose-600', t==='login'); document.getElementById('tab-register').classList.toggle('text-rose-600', t==='register'); document.getElementById('tab-login').classList.toggle('shadow-sm', t==='login'); document.getElementById('tab-login').classList.toggle('bg-white', t==='login'); document.getElementById('tab-register').classList.toggle('shadow-sm', t==='register'); document.getElementById('tab-register').classList.toggle('bg-white', t==='register');}
+        window.handleLogin = async () => { try { await auth.signInWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-pass').value); } catch(e) { alert(e.message); } }
+        window.handleRegister = async () => { try { const c = await auth.createUserWithEmailAndPassword(document.getElementById('reg-email').value, document.getElementById('reg-pass').value); await db.collection("users").doc(c.user.uid).set({ name: document.getElementById('reg-name').value, institute: document.getElementById('reg-institute').value, phone: document.getElementById('reg-phone').value, blood: document.getElementById('reg-blood').value, district: document.getElementById('reg-district').value, role: document.getElementById('reg-role').value, uid: c.user.uid, verificationStatus: 'unverified' }); } catch(e) { alert(e.message); } }
+        window.handleLogout = () => auth.signOut();
+
+        function updateProfileUI() {
+            if(!currentUserData) return;
+            document.getElementById('profile-name').innerText = currentUserData?.name || "User";
+            document.getElementById('profile-institute').innerText = currentUserData?.institute || "--";
+            document.getElementById('profile-bio').innerText = currentUserData?.bio || "No bio added.";
+            document.getElementById('profile-blood-display').innerText = currentUserData?.blood || "--";
+            const privCheckbox = document.getElementById('toggle-privacy-checkbox');
+            if(privCheckbox) privCheckbox.checked = (currentUserData?.isPrivate || false);
+            const phoneCheckbox = document.getElementById('toggle-privacy-phone');
+            if(phoneCheckbox) phoneCheckbox.checked = (currentUserData?.hidePhone || false);
+            if(currentUserData?.profilePic) { document.getElementById('profile-pic-display').src = currentUserData.profilePic; document.getElementById('header-avatar').src = currentUserData.profilePic; document.getElementById('profile-pic-display').classList.remove('hidden'); document.getElementById('header-avatar').classList.remove('hidden'); document.getElementById('profile-default-avatar').classList.add('hidden'); document.getElementById('header-avatar-default').classList.add('hidden'); }
+            ['verify-status-unverified','verify-status-pending','verify-status-verified','profile-verified-icon'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            if(currentUserData?.verificationStatus === 'pending') document.getElementById('verify-status-pending').classList.remove('hidden');
+            else if(currentUserData?.verificationStatus === 'verified') { document.getElementById('profile-verified-icon').classList.remove('hidden'); document.getElementById('verify-status-verified').classList.remove('hidden'); }
+            else document.getElementById('verify-status-unverified').classList.remove('hidden');
+        }
+
+        function checkDonationEligibility() {
+            if(!currentUserData) return;
+            const pReady = document.getElementById('eligibility-ready');
+            const pWaiting = document.getElementById('eligibility-waiting');
+            const pDisplayDate = document.getElementById('circle-display-date');
+            const pCount = document.getElementById('days-left-count');
+            const pCircle = document.getElementById('circle-progress-bar');
+            const lastDateVal = currentUserData?.lastDonation; 
+            const showReady = () => { pReady.classList.remove('hidden'); pWaiting.classList.add('hidden'); };
+            const showWaiting = () => { pReady.classList.add('hidden'); pWaiting.classList.remove('hidden'); };
+            if(!lastDateVal) { showReady(); return; }
+            const today = new Date();
+            const last = new Date(lastDateVal);
+            if(isNaN(last.getTime())) { showReady(); return; }
+            const cycle = 90; // Standard is often 90 days or 3 months
+            const nextDate = new Date(last);
+            nextDate.setDate(last.getDate() + cycle);
+            const diffTime = nextDate.getTime() - today.getTime();
+            const remaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            if (remaining <= 0) { showReady(); } else {
+                showWaiting();
+                pCount.innerText = remaining;
+                const options = { day: 'numeric', month: 'short', year: 'numeric' };
+                pDisplayDate.innerText = nextDate.toLocaleDateString('en-GB', options);
+                const maxCircumference = 351.86;
+                let percentage = remaining / cycle;
+                if(percentage > 1) percentage = 1; if(percentage < 0) percentage = 0;
+                let offset = maxCircumference * (1 - percentage); 
+                pCircle.style.strokeDashoffset = -offset;
+            }
+        }
+
+        window.handleProfilePicUpload = (i) => { if(i.files[0]) { const r=new FileReader(); r.onload=(e)=>{ db.collection("users").doc(auth.currentUser.uid).set({profilePic:e.target.result}, {merge:true}); }; r.readAsDataURL(i.files[0]); }}
+        
+        window.openEditProfileModal = () => { 
+            if(!currentUserData) return; 
+            document.getElementById('edit-name').value=currentUserData.name||""; 
+            document.getElementById('edit-institute').value=currentUserData.institute||""; 
+            document.getElementById('edit-district').value=currentUserData.district||""; 
+            document.getElementById('edit-bio').value=currentUserData.bio||""; 
+            
+            const dateInput = document.getElementById('edit-last-donation');
+            const dateMsg = document.getElementById('date-lock-msg');
+            dateInput.value=currentUserData.lastDonation||"";
+            
+            if(currentUserData.lastDonation) {
+                const today = new Date();
+                const last = new Date(currentUserData.lastDonation);
+                const diffTime = Math.abs(today - last);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if(diffDays < 90) {
+                   dateInput.disabled = true;
+                   dateMsg.classList.remove('hidden');
+                   dateMsg.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> Locked: ${90 - diffDays} days remaining.`;
+                } else {
+                   dateInput.disabled = false;
+                   dateMsg.classList.add('hidden');
+                }
+            } else {
+                dateInput.disabled = false;
+                dateMsg.classList.add('hidden');
+            }
+            document.getElementById('edit-profile-modal').classList.remove('hidden'); 
+        }
+
+        window.closeEditModal = () => document.getElementById('edit-profile-modal').classList.add('hidden');
+        
+        window.saveProfileChanges = async () => { 
+            const newDate = document.getElementById('edit-last-donation').value;
+            if(currentUserData && currentUserData.lastDonation && newDate !== currentUserData.lastDonation) {
+                const today = new Date();
+                const last = new Date(currentUserData.lastDonation);
+                const diffTime = Math.abs(today - last);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if(diffDays < 90) { alert("Cannot change date yet."); return; }
+            }
+            await db.collection("users").doc(auth.currentUser.uid).set({ 
+                name: document.getElementById('edit-name').value, 
+                institute: document.getElementById('edit-institute').value, 
+                district: document.getElementById('edit-district').value, 
+                bio: document.getElementById('edit-bio').value, 
+                lastDonation: newDate 
+            }, {merge:true}); 
+            closeEditModal(); 
+        }
+        
+        window.togglePrivateProfile = async () => { const isPrivate = document.getElementById('toggle-privacy-checkbox').checked; await db.collection("users").doc(auth.currentUser.uid).set({isPrivate: isPrivate}, {merge:true}); }
+        window.togglePhonePrivacy = async () => { await db.collection("users").doc(auth.currentUser.uid).set({hidePhone: document.getElementById('toggle-privacy-phone').checked}, {merge:true}); }
+        window.previewIdImage = (i) => { if(i.files[0]) { const r=new FileReader(); r.onload=(e)=>{ idImageBase64=e.target.result; document.getElementById('verify-preview-img').src=idImageBase64; document.getElementById('verify-preview-img').classList.remove('hidden'); }; r.readAsDataURL(i.files[0]); }}
+        window.submitVerification = async () => { if(!idImageBase64 || !document.getElementById('verify-id-num').value) return alert("Upload ID & Enter Number"); await db.collection("users").doc(auth.currentUser.uid).set({verificationStatus:'pending', idCardImage:idImageBase64, studentId:document.getElementById('verify-id-num').value}, {merge:true}); alert("Submitted!"); }
+
+        window.searchDonors = async () => { const list = document.getElementById('donors-list'); list.innerHTML = '<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; const snap = await db.collection("users").where("role","==","donor").get(); list.innerHTML=""; let count=0; snap.forEach(doc => { const u = doc.data() || {}; const b=document.getElementById('search-blood').value; const d=document.getElementById('search-district').value; const t=document.getElementById('search-text').value.toLowerCase(); 
+            if((!u.isPrivate) && (b==="All" || u.blood===b) && (!d || u.district===d) && (!t || (u.institute&&u.institute.toLowerCase().includes(t)))) { 
+                count++; 
+                list.innerHTML += `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-2 flex justify-between items-center card-hover"><div><h4 class="font-bold text-sm text-slate-800">${u.name} <span class="bg-rose-50 text-rose-600 px-2 py-0.5 rounded-md text-xs border border-rose-100">${u.blood}</span></h4><p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>${u.district}</p></div><div class="flex gap-2">${(u.phone && !u.hidePhone) ?`<a href="tel:${u.phone}" class="bg-emerald-50 text-emerald-600 w-10 h-10 flex items-center justify-center rounded-xl border border-emerald-100 shadow-sm"><i class="fa-solid fa-phone"></i></a>` : '<div class="w-10 h-10 flex items-center justify-center text-slate-200 border border-slate-100 rounded-xl"><i class="fa-solid fa-phone-slash"></i></div>'}<button onclick="openChat('${u.uid}','${u.name}')" class="bg-indigo-50 text-indigo-600 w-10 h-10 rounded-xl border border-indigo-100 flex items-center justify-center shadow-sm"><i class="fa-regular fa-comment-dots"></i></button></div></div>`; 
+            } 
+        }); if(count===0) list.innerHTML='<div class="flex flex-col items-center justify-center mt-10 text-slate-300"><i class="fa-solid fa-box-open text-4xl mb-2"></i><p>No donors found.</p></div>'; }
+
+        window.loadFeed = async () => { const l=document.getElementById('feed-donors-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; const s=await db.collection("users").where("role","==","donor").get(); l.innerHTML=""; s.forEach(d=>{ const u=d.data(); 
+            if(!u.isPrivate) l.innerHTML+=`<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-3 flex justify-between items-center card-hover"><div><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-xs">${u.blood}</div><h4 class="font-bold text-slate-800">${u.name}</h4></div><p class="text-xs text-slate-400 mt-1 ml-10">${u.district}</p></div><div class="flex gap-2">${(u.phone && !u.hidePhone) ?`<a href="tel:${u.phone}" class="bg-emerald-50 text-emerald-600 w-9 h-9 flex items-center justify-center rounded-lg"><i class="fa-solid fa-phone text-xs"></i></a>` : ''}<button onclick="openChat('${u.uid}','${u.name}')" class="bg-indigo-50 text-indigo-600 w-9 h-9 rounded-lg flex items-center justify-center"><i class="fa-regular fa-comment-dots text-xs"></i></button></div></div>`; 
+        }); }
+
+        window.loadVolunteers = () => { const l=document.getElementById('volunteers-list'); const btn=document.getElementById('btn-volunteer-join'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; if(currentUserData?.volunteerStatus==='pending'){btn.innerText="Pending...";btn.disabled=true;}else if(currentUserData?.volunteerStatus==='approved'){btn.innerText="Active Member";btn.disabled=true;btn.classList.add('bg-green-600');} db.collection("users").where("volunteerStatus","==","approved").onSnapshot(s=>{ l.innerHTML=""; s.forEach(d=>{ const u=d.data(); l.innerHTML+=`<div class="bg-white p-4 border border-slate-100 shadow-sm rounded-2xl mb-2 flex justify-between items-center"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-white font-bold text-xs border-2 border-slate-200">${u.blood}</div><div><b class="text-slate-800 text-sm">${u.name}</b><br><span class="text-[10px] bg-cyan-50 text-cyan-600 px-2 rounded-sm">Volunteer</span></div></div>${u.phone?`<a href="tel:${u.phone}" class="w-9 h-9 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full flex items-center justify-center"><i class="fa-solid fa-phone text-xs"></i></a>`:''}</div>`; }); }); }
+        window.joinVolunteer = async () => { if(confirm("Join as Volunteer?")) { await db.collection("users").doc(auth.currentUser.uid).set({volunteerStatus:'pending'},{merge:true}); alert("Request Sent!"); } }
+        window.loadMyRequests = () => { const l=document.getElementById('my-requests-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; db.collection("bloodRequests").where("requesterId","==",auth.currentUser.uid).onSnapshot(s=>{ l.innerHTML=""; s.forEach(d=>{ const r=d.data(); l.innerHTML+=`<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-3"><div class="flex justify-between mb-1"><b>${r.patientName}</b><span class="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded h-fit">${r.status}</span></div><p class="text-xs text-slate-500 mb-2"><i class="fa-solid fa-droplet text-rose-500 mr-1"></i> ${r.bloodGroup} | ${r.bags} Bags</p><p class="text-xs text-slate-400"><i class="fa-solid fa-map-pin mr-1"></i> ${r.location}</p></div>`; }); }); }
+        window.loadHistory = () => { const l=document.getElementById('history-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; db.collection("users").doc(auth.currentUser.uid).collection("history").orderBy("date", "desc").onSnapshot(s=>{ l.innerHTML=""; s.forEach(d=>{ const h=d.data(); l.innerHTML+=`<div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-rose-500 mb-2 flex items-center gap-4"><div><div class="text-xl font-bold text-slate-300">#</div></div><div><b class="text-slate-800">${h.date}</b><br><small class="text-slate-500"><i class="fa-solid fa-hospital mr-1"></i> ${h.location}</small></div></div>` }) }) }
+        window.addHistory = async () => { const d=prompt("Date (YYYY-MM-DD)"); const loc=prompt("Location"); if(d&&loc) { await db.collection("users").doc(auth.currentUser.uid).collection("history").add({date:d,location:loc}); await db.collection("users").doc(auth.currentUser.uid).set({lastDonation:d}, {merge:true}); } }
+        window.loadAmbulance = () => { const l=document.getElementById('ambulance-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; db.collection("ambulances").onSnapshot(s=>{ l.innerHTML=""; s.forEach(d=>{ const a=d.data(); l.innerHTML+=`<div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-red-500 mb-2 flex justify-between items-center"><div><b class="text-slate-800">${a.name}</b><p class="text-xs text-slate-400">Emergency Service</p></div><a href="tel:${a.phone}" class="bg-green-50 text-green-600 w-10 h-10 rounded-full flex items-center justify-center shadow-sm"><i class="fa-solid fa-phone"></i></a></div>` }) }) }
+        window.loadNotifications = () => { const l=document.getElementById('notification-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; db.collection("notifications").where("recipientId","==",auth.currentUser.uid).onSnapshot(s=>{ l.innerHTML=""; s.forEach(d=>{ l.innerHTML+=`<div class="bg-white p-4 border border-slate-100 shadow-sm rounded-xl mb-2 text-sm text-slate-700 flex gap-3"><i class="fa-solid fa-bell text-rose-500 mt-1"></i> <div>${d.data().message}</div></div>` }) }) }
+
+        window.openRequestModal = () => document.getElementById('request-modal').classList.remove('hidden');
+        window.closeRequestModal = () => document.getElementById('request-modal').classList.add('hidden');
+        window.submitBloodRequest = async () => { await db.collection("bloodRequests").add({ patientName: document.getElementById('req-patient-name').value, problem: document.getElementById('req-problem').value, bloodGroup: document.getElementById('req-blood').value, location: document.getElementById('req-location').value, contact: document.getElementById('req-phone').value, bags: document.getElementById('req-bags').value, district: document.getElementById('req-district').value, isEmergency: document.getElementById('req-emergency').checked, requesterId: auth.currentUser.uid, status: 'Pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); alert("Posted Successfully!"); closeRequestModal(); }
+        window.openSupportModal = () => document.getElementById('support-modal').classList.remove('hidden');
+        window.closeSupportModal = () => document.getElementById('support-modal').classList.add('hidden');
+
+        window.loadChatUsers = () => { const l=document.getElementById('chat-users-list'); l.innerHTML='<div class="text-center p-4"><i class="fa-solid fa-spinner fa-spin text-rose-500"></i></div>'; db.collection("chats").where("participants","array-contains",auth.currentUser.uid).onSnapshot(async s=>{ l.innerHTML=""; if(s.empty) l.innerHTML='<p class="text-center text-slate-400 mt-4 text-xs">No conversations yet.</p>'; for(const d of s.docs){ const c=d.data(); const o=c.participants.find(i=>i!==auth.currentUser.uid); let n="User"; try{const u=await db.collection("users").doc(o).get(); if(u.exists)n=u.data().name;}catch(e){} l.innerHTML+=`<div onclick="openChat('${o}','${n}')" class="bg-white p-4 border-b border-slate-50 mb-1 cursor-pointer hover:bg-slate-50 transition flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-500">${n.charAt(0)}</div><div><b class="text-slate-800 text-sm">${n}</b><br><small class="text-slate-400 truncate w-48 block">${c.lastMessage||'Start chat'}</small></div></div>`; } }); }
+        window.openChat = async (uid, name) => { navTo('page-chat'); activeChatUser=uid; document.getElementById('chat-list-view').classList.add('hidden'); document.getElementById('chat-conversation-view').classList.remove('hidden'); document.getElementById('chat-header-name').innerText=name; const cid=[auth.currentUser.uid,uid].sort().join("_"); await db.collection("chats").doc(cid).set({participants:[auth.currentUser.uid,uid],lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); if(unsubscribeChat)unsubscribeChat(); unsubscribeChat=db.collection("chats").doc(cid).collection("messages").orderBy("timestamp","asc").onSnapshot(s=>{ const c=document.getElementById('messages-container'); c.innerHTML=""; s.forEach(d=>{ const m=d.data(); c.innerHTML+=`<div class="flex w-full mb-2 ${m.senderId===auth.currentUser.uid?'justify-end':'justify-start'}"><div class="px-4 py-2 text-sm ${m.senderId===auth.currentUser.uid?'msg-sent':'msg-received'}">${m.text}</div></div>`; }); c.scrollTop=c.scrollHeight; }); }
+        window.closeChat = () => { if(unsubscribeChat)unsubscribeChat(); document.getElementById('chat-conversation-view').classList.add('hidden'); document.getElementById('chat-list-view').classList.remove('hidden'); activeChatUser=null; }
+        window.sendMessage = async () => { const t=document.getElementById('message-input').value.trim(); if(!t||!activeChatUser)return; document.getElementById('message-input').value=""; const cid=[auth.currentUser.uid,activeChatUser].sort().join("_"); await db.collection("chats").doc(cid).collection("messages").add({text:t,senderId:auth.currentUser.uid,timestamp:firebase.firestore.FieldValue.serverTimestamp()}); await db.collection("chats").doc(cid).set({lastMessage:t,lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }
+    </script>
+</body>
+</html>
